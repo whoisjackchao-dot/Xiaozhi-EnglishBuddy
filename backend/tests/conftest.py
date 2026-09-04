@@ -5,7 +5,13 @@ from sqlalchemy.orm import sessionmaker
 from app.db import Base, get_session
 from app.main import app
 
-_engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+from sqlalchemy.pool import StaticPool
+
+_engine = create_engine(
+    "sqlite:///:memory:",
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
 _TestSession = sessionmaker(bind=_engine)
 
 @pytest.fixture()

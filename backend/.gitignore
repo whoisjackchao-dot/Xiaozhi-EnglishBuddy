@@ -1,0 +1,5 @@
+.venv/
+.pip-tmp/
+__pycache__/
+*.egg-info/
+pocket.db

@@ -1,0 +1,30 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from app.db import Base, get_session
+from app.main import app
+
+_engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+_TestSession = sessionmaker(bind=_engine)
+
+@pytest.fixture()
+def client():
+    Base.metadata.create_all(_engine)
+    def override():
+        s = _TestSession()
+        try:
+            yield s
+        finally:
+            s.close()
+    app.dependency_overrides[get_session] = override
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+@pytest.fixture()
+def session(client):
+    s = _TestSession()
+    try:
+        yield s
+    finally:
+        s.close()

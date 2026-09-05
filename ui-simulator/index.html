@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>口袋外教 · 设备界面模拟器</title>
+<style>
+  body{background:#2b2f36;font-family:"Microsoft YaHei",sans-serif;display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:40px;color:#ddd}
+  .device{background:#111;border-radius:16px;padding:14px;box-shadow:0 8px 30px #000}
+  .screen{width:400px;height:300px;background:#fff;color:#000;position:relative;overflow:hidden;border:2px solid #333}
+  .controls{margin-top:16px;display:flex;gap:10px;justify-content:center}
+  .btn{background:#3a3f47;border:1px solid #555;color:#eee;border-radius:8px;padding:10px 18px;cursor:pointer;font-size:14px}
+  .btn:active{background:#5a6068}
+  .hint{max-width:420px;font-size:13px;line-height:1.7}
+  .hint code{background:#3a3f47;padding:1px 6px;border-radius:4px}
+  h1{font-size:18px;color:#fff}
+  .scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px}
+  .topbar{position:absolute;top:0;left:0;right:0;height:28px;display:flex;align-items:center;padding:0 10px;font-size:13px;border-bottom:2px solid #000;background:#fff;z-index:5}
+  .topbar .c{flex:1;text-align:center;font-weight:700}
+  .topbar .r{min-width:70px;text-align:right}\n  .wifi{display:flex;align-items:center;min-width:70px}
+  .banner{position:absolute;top:28px;left:0;right:0;background:#000;color:#fff;font-size:14px;padding:5px;text-align:center;z-index:6}
+  .unit{font-size:14px;letter-spacing:2px}
+  .word{font-size:56px;font-weight:700;line-height:1.1}
+  .phon{font-size:16px;margin-top:2px}
+  .mean{font-size:20px;margin-top:6px}
+  .prog{position:absolute;bottom:30px;left:0;right:0;font-size:15px;text-align:center}
+  .bar{width:280px;height:12px;border:2px solid #000;margin:8px auto 0}
+  .bar>div{height:100%;background:repeating-linear-gradient(45deg,#000 0 3px,#fff 3px 6px)}
+  .big{font-size:44px;font-weight:700}
+  .stars{font-size:46px;letter-spacing:8px}
+  .inv{background:#000;color:#fff;padding:4px 14px;font-size:16px;margin-top:8px}
+  .keyhint{position:absolute;bottom:8px;left:0;right:0;font-size:12px;color:#444;text-align:center}
+  .rec{width:80px;height:80px;border:4px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:10px auto}
+  .rec.on{background:#000;color:#fff}
+  .clock{font-size:56px;font-weight:700}
+  .batt{display:inline-block;width:24px;height:12px;border:2px solid #000;position:relative}
+  .batt::after{content:"";position:absolute;right:-6px;top:2px;width:4px;height:6px;background:#000}
+  .batt>div{height:100%;background:#000}
+</style>
+</head>
+<body>
+<div class="device">
+  <div class="screen" id="screen"></div>
+  <div class="controls">
+    <button class="btn" style="background:#1d4ed8;border-color:#3b82f6" onclick="startDialog()">你好小智（唤醒）</button>
+    <button class="btn" onmousedown="pressKEY2()">KEY×2</button>
+    <button class="btn" onclick="pressKEY()">KEY</button>
+    <button class="btn" onclick="pressPWR()">PWR</button>
+  </div>
+</div>
+<div class="hint">
+<h1>口袋外教 · 界面模拟器（400×300 横屏黑白 RLCD）</h1>
+<p>键盘：<code>K</code>=KEY 单击　快速<code>KK</code>=跳词　<code>P</code>=PWR 返回待机　按钮「你好小智」=语音唤醒</p>
+<p>当前状态：<b id="state">S1 待机</b></p>
+<p>流程：S1 待机 →(KEY)→ S2 今日课程 →(KEY)→ S3 词卡 →(KEY)→ S4 跟读(自动倒计时) → S5 评分 →(KEY)→ 下一词…→ S6 小结。唤醒后 S8 演示 聆听→思考→"打卡成功"横幅。状态栏：Wi-Fi 左 · 日期/课程名 中 · 电量% 右。</p>
+</div>
+<script>
+const WORDS=[["apple","/ˈæpl/","苹果","I like apples."],["dog","/dɒɡ/","狗","The dog is big."],["cat","/kæt/","猫","The cat is cute."],["book","/bʊk/","书","This is a book."],["pen","/pen/","钢笔","I have a pen."],["sun","/sʌn/","太阳","The sun is hot."],["tree","/triː/","树","The tree is tall."],["fish","/fɪʃ/","鱼","Fish can swim."],["bird","/bɜːd/","鸟","The bird can fly."],["cake","/keɪk/","蛋糕","The cake is sweet."]];
+let st="S1", idx=0, score=0, recTimer=null, dlgTimer=null, dlgStep=0, dlg="listen", banner=null;
+const el=document.getElementById("screen"), stEl=document.getElementById("state");
+const BATT='<span class="batt"><div style="width:70%"></div></span> 70%';
+function topbar(center){
+  return '<div class="topbar"><span class="wifi"><svg width="20" height="15" viewBox="0 0 20 15" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round"><path d="M1.5 5 A 12 12 0 0 1 18.5 5"/><path d="M5 8.5 A 7.5 7.5 0 0 1 15 8.5"/><circle cx="10" cy="12.5" r="1.8" fill="#000" stroke="none"/></svg></span><span class="c">'+center+'</span><span class="r">'+BATT+'</span></div>';
+}
+function bannerHtml(){return banner?'<div class="banner">'+banner+'</div>':""}
+function render(){
+  const names={S1:"S1 待机",S2:"S2 今日课程",S3:"S3 词卡",S4:"S4 跟读中",S5:"S5 评分",S6:"S6 小结",S8:"S8 对话中"};
+  stEl.textContent=names[st]||st;
+  let h=bannerHtml();
+  if(st=="S1"){
+    h+=topbar("2026年9月3日 星期三");
+    h+='<div class="scr" style="justify-content:center"><div class="clock">09:30</div>'
+      +'<div style="font-size:20px;font-weight:700;margin-top:10px">我是小史的专属AI打卡</div>'
+      +'<div class="inv">对我说"你好小智"来开始对话</div>'
+      +'<div style="font-size:14px;margin-top:10px">按 KEY 开始学习</div></div>';
+  } else if(st=="S2"){
+    h+=topbar("PEP三年级U1");
+    h+='<div class="scr"><div style="font-size:24px;font-weight:700">今日跟读</div><div class="big">'+idx+' / 10</div>'
+      +'<div class="bar"><div style="width:'+(idx*10)+'%"></div></div>'
+      +'<div class="inv" style="margin-top:14px">按 KEY 开始</div></div>';
+  } else if(st=="S3"){
+    const w=WORDS[idx];
+    h+=topbar("PEP三年级U1");
+    h+='<div class="scr"><div class="unit">UNIT 1 · WORD '+(idx+1)+'</div><div class="word">'+w[0]+'</div>'
+      +'<div class="phon">'+w[1]+'</div><div class="mean">'+w[2]+'</div>'
+      +'<div style="font-size:14px;margin-top:8px">'+w[3]+'</div>'
+      +'<div class="prog">'+(idx+1)+' / 10 · KEY跟读 · 连按跳过</div></div>';
+  } else if(st=="S4"){
+    h+=topbar("PEP三年级U1");
+    h+='<div class="scr"><div style="font-size:24px;font-weight:700">请跟读</div><div class="rec on">🎙</div><div class="big" id="cd">8</div></div>';
+  } else if(st=="S5"){
+    const s=Math.random()<.6?3:2; score+=s;
+    const sc=s==3?92:(s==2?78:55); const txt=s==3?"优":(s==2?"良":"再试一次");
+    h+=topbar("PEP三年级U1");
+    h+='<div class="scr"><div class="stars">'+"★".repeat(s)+"☆".repeat(3-s)+'</div><div class="big">'+sc+'</div>'
+      +'<div class="inv">'+txt+'</div><div class="prog">KEY · 下一词</div></div>';
+  } else if(st=="S6"){
+    const total=Math.round(score/10);
+    h+=topbar("PEP三年级U1");
+    h+='<div class="scr"><div style="font-size:24px;font-weight:700">今日完成</div><div class="big">10 词</div>'
+      +'<div class="stars">'+"★".repeat(total)+"☆".repeat(Math.max(0,10-total))+'</div>'
+      +'<div style="font-size:15px;margin-top:6px">数据已同步 ✓</div><div class="prog">KEY · 返回</div></div>';
+  } else if(st=="S8"){
+    const ico=dlg=="listen"?"◉":(dlg=="think"?"…":"🔊");
+    const txt=dlg=="listen"?"聆听中":(dlg=="think"?"思考中":"播放中");
+    h+=topbar("2026年9月3日 星期三");
+    h+='<div class="scr"><div class="unit">已唤醒 · 你好小智</div><div class="rec '+(dlg=="listen"?"on":"")+'">'+ico+'</div>'
+      +'<div class="big" style="font-size:26px">'+txt+'</div><div class="keyhint">PWR · 返回待机</div></div>';
+  }
+  el.innerHTML=h;
+}
+function pressKEY(){
+  if(banner){banner=null;render();return}
+  if(st=="S1"){st="S2";idx=0;score=0}
+  else if(st=="S2"){idx=0;score=0;st="S3"}
+  else if(st=="S3")startRec();
+  else if(st=="S5"){idx++;st=(idx>=10)?"S6":"S3"}
+  else if(st=="S6"){st="S1"}
+  else if(st=="S8"){return}
+  render();
+}
+function pressKEY2(){
+  if(st=="S3"){idx++;st=(idx>=10)?"S6":"S3";render()}
+}
+function pressPWR(){
+  if(st=="S8"){stopDialog();return}
+  if(st=="S1"){banner="充电中 ⚡";render();setTimeout(()=>{if(banner=="充电中 ⚡"){banner=null;render()}},2000);return}
+  if(recTimer)clearTimeout(recTimer);
+  st="S1";render();
+}
+function startRec(){
+  st="S4";render();let n=8;
+  recTimer=setInterval(()=>{n--;const cd=document.getElementById("cd");if(cd)cd.textContent=n;
+    if(n<=0){clearInterval(recTimer);st="S5";render()}},1000);
+}
+function startDialog(){
+  if(st=="S8")return;
+  stopRec(); st="S8"; dlg="listen"; dlgStep=0; render();
+  dlgTimer=setInterval(()=>{
+    dlgStep++;
+    if(dlgStep==1){dlg="think";render()}
+    else if(dlgStep==2){dlg="speak";banner="打卡成功 ✓ 连续3天";render()}
+    else if(dlgStep>=4){stopDialog()}
+  },1500);
+}
+function stopDialog(){
+  if(dlgTimer)clearInterval(dlgTimer);dlgTimer=null;dlgStep=0;
+  banner=null;st="S1";render();
+}
+function stopRec(){if(recTimer)clearInterval(recTimer);recTimer=null}
+document.addEventListener("keydown",e=>{
+  if(e.key=="k"||e.key=="K"){e.preventDefault();pressKEY()}
+  if(e.key=="p"||e.key=="P"){e.preventDefault();pressPWR()}
+});
+let lastK=0;
+document.addEventListener("keyup",e=>{
+  if(e.key=="k"||e.key=="K"){const now=Date.now();if(now-lastK<400)pressKEY2();lastK=now}
+});
+setInterval(()=>{
+  if(st=="S1"&&!banner&&!dlgTimer){
+    banner="离线模式 · 跟读不计分";render();
+    setTimeout(()=>{if(banner=="离线模式 · 跟读不计分"){banner=null;render()}},3000);
+  }
+},25000);
+render();
+</script>
+</body>
+</html>
+

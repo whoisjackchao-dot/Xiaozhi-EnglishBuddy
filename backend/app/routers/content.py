@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/v1/content", tags=["content"])
 def manifest(since_ver: int = 0,
              device: Device = Depends(current_device),
              db: Session = Depends(get_session)):
-    q = db.query(ContentPackage).filter(ContentPackage.version > since_ver)
+    q = db.query(ContentPackage).filter(ContentPackage.version > since_ver).order_by(ContentPackage.version)
     packages = [{"name": p.name, "version": p.version, "sha256": p.sha256} for p in q.all()]
     latest = db.query(ContentPackage).order_by(ContentPackage.version.desc()).first()
     return {"latest_version": latest.version if latest else 0, "packages": packages}

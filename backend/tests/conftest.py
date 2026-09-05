@@ -16,6 +16,7 @@ _TestSession = sessionmaker(bind=_engine)
 
 @pytest.fixture()
 def client():
+    Base.metadata.drop_all(_engine)
     Base.metadata.create_all(_engine)
     def override():
         s = _TestSession()

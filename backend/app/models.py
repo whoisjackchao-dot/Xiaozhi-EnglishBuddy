@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
-from sqlalchemy import String, Float, Integer, ForeignKey, DateTime, UniqueConstraint, JSON
+from datetime import date as date_cls, datetime, timezone
+from sqlalchemy import String, Float, Integer, ForeignKey, DateTime, Date, UniqueConstraint, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
@@ -12,6 +12,7 @@ class Device(Base):
     serial: Mapped[str] = mapped_column(String(64), unique=True)
     token: Mapped[str] = mapped_column(String(64), unique=True)
     bound_parent_id: Mapped[int | None] = mapped_column(nullable=True)
+    mac: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)
     activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 class ContentPackage(Base):
@@ -40,3 +41,11 @@ class WrongWordEntry(Base):
     word: Mapped[str] = mapped_column(String(128))
     wrong_count: Mapped[int] = mapped_column(Integer, default=0)
     streak: Mapped[int] = mapped_column(Integer, default=0)  # 连续答对次数，>=3 出错词本
+
+class Checkin(Base):
+    __tablename__ = "checkins"
+    __table_args__ = (UniqueConstraint("device_id", "date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"))
+    date: Mapped[date_cls] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

@@ -15,6 +15,7 @@ router = APIRouter(prefix="/api/v1/devices", tags=["devices"])
 class ActivateBody(BaseModel):
     serial: str
     bind_code: str
+    mac: str | None = None
 
 
 @router.post("/activate")
@@ -23,8 +24,11 @@ def activate(body: ActivateBody, db: Session = Depends(get_session)):
         raise HTTPException(403, "invalid bind code")
     device = db.query(Device).filter(Device.serial == body.serial).first()
     if device is None:
-        device = Device(serial=body.serial, token=secrets.token_urlsafe(32))
+        device = Device(serial=body.serial, token=secrets.token_urlsafe(32), mac=body.mac)
         db.add(device)
+        db.commit()
+    elif body.mac:
+        device.mac = body.mac
         db.commit()
     return {"device_token": device.token}
 

@@ -3,7 +3,8 @@
 > **本文件是计划 B（固件）与计划 C（小程序）的唯一对接依据，任何改动需同步评审三份计划。**
 
 - Base URL：`http://<host>/api/v1`
-- 鉴权：除 `POST /devices/activate` 与 `GET /health` 外，所有端点要求 `Authorization: Bearer <device_token>`；无效/缺失 token 返回 `401`。
+- 鉴权：除 `POST /devices/activate`、`GET /health`、`POST /learning/checkin`、`GET /learning/checkin/status` 外，所有端点要求 `Authorization: Bearer <device_token>`；无效/缺失 token 返回 `401`。
+- mac 身份鉴权：`/learning/checkin` 两个端点的调用方为小智服务端 MCP 工具，设备身份即 mac，非 Bearer。
 - 示例中的 `device_token` 为激活接口返回的 token（长度 ≥ 32 的 URL-safe 字符串），下文以 `Bearer <token>` 表示。
 
 ## 端点总览
@@ -19,6 +20,8 @@
 | POST | /api/v1/learning/events | Bearer | 批量上报学情事件（幂等） |
 | GET | /api/v1/learning/wrong-words | Bearer | 查询错词本 |
 | GET | /api/v1/learning/summary | Bearer | 查询学情概要 |
+| POST | /api/v1/learning/checkin | mac | 语音打卡（幂等），返回 streak |
+| GET | /api/v1/learning/checkin/status | mac | 查询打卡状态与连续天数 |
 
 ## 逐端点契约
 
@@ -37,6 +40,7 @@
 - Content-Type: `application/json`
 - `bind_code` 错误 → `403 {"detail": "invalid bind code"}`
 - 同一 serial 重复激活返回相同 token（幂等）。
+- 可选字段 `mac`：设备 MAC（String(32)），非空时写入设备（小智语音打卡用它作设备身份）。
 
 ### 3. GET /api/v1/ota/check
 
@@ -102,6 +106,28 @@
 
 - Query: `days`（可选，默认 7），统计近 N 天内当前设备的事件。
 - 无数据时 `avg_score` 为 0.0。
+
+### 10. POST /api/v1/learning/checkin
+
+| Method | Path | 鉴权 | 请求示例 | 响应示例 |
+|---|---|---|---|---|
+| POST | /api/v1/learning/checkin | mac | `{"mac": "AA:BB:CC:DD:EE:01"}` | `{"checked": true, "streak": 1, "already": false}` |
+
+- Content-Type: `application/json`
+- mac 身份鉴权：调用方为小智服务端 MCP 工具，设备身份即 mac，非 Bearer。
+- 幂等：同一设备同一天重复打卡返回 `already: true`，不重复写入。
+- streak：连续自然日打卡天数；今天或昨天有打卡才起算，向回数连续天数。
+- 未知 mac → `404 {"detail": "unknown device mac"}`。
+
+### 11. GET /api/v1/learning/checkin/status
+
+| Method | Path | 鉴权 | 请求示例 | 响应示例 |
+|---|---|---|---|---|
+| GET | /api/v1/learning/checkin/status | mac | `/api/v1/learning/checkin/status?mac=AA:BB:CC:DD:EE:01` | `{"streak": 2, "total": 5, "today_checked": false}` |
+
+- Query: `mac`（设备 MAC，必填）。
+- `today_checked`：该设备今天是否已打卡。
+- 未知 mac → `404 {"detail": "unknown device mac"}`。
 
 ## 已知实现约束
 

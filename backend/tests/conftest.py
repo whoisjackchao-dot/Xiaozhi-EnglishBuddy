@@ -12,7 +12,7 @@ _engine = create_engine(
     connect_args={"check_same_thread": False},
     poolclass=StaticPool,
 )
-_TestSession = sessionmaker(bind=_engine)
+_TestSession = sessionmaker(bind=_engine, autoflush=False)
 
 @pytest.fixture()
 def client():

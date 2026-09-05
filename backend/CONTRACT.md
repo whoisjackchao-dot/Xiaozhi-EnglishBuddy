@@ -84,7 +84,7 @@
 - Content-Type: `application/json`
 - 事件字段：`event_uuid`（客户端生成 UUID，幂等键）、`word`、`score`（float）、`stars`（int，默认 0）。
 - 同一设备的重复 `event_uuid` 计入 `duplicates`，不重复写入。
-- 错词本规则：score < 50 入本（wrong_count +1）；连续 ≥ 3 次高分（score ≥ 50 的后续练习 streak ≥ 3）出本。
+- 错词本规则：score < 50 入本（wrong_count +1）；连续 ≥ 3 次高分（score ≥ 70）出本。
 
 ### 8. GET /api/v1/learning/wrong-words
 
@@ -108,3 +108,4 @@
 - 开发/测试环境使用 SQLite；生产经 `DATABASE_URL` 切 PostgreSQL。
 - MVP 音频经 multipart 直传评测接口（不引入 OSS 依赖）。
 - 评测供应商当前为 FakeVendorEvaluator（固定 85.0 分路径），接入真实供应商仅替换内部实现，契约不变。
+- `GET /ota/check` 的 `latest` 恒等于请求的 `fw_ver`（MVP stub，无版本管理），灰度/版本管理 P1 落地；固件对接时勿据 latest 判断升级。

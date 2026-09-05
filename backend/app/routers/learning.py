@@ -28,6 +28,7 @@ def post_events(body: EventsBody, device: Device = Depends(current_device),
             accepted += 1
         else:
             duplicates += 1
+        db.flush()  # 同批重复 event_uuid 需先落库才能被查重逻辑看到
     db.commit()
     return {"accepted": accepted, "duplicates": duplicates}
 

@@ -1,9 +1,0 @@
-构建配置持久化审计（工单 31）
-  [PASS] A. config.json sdkconfig_append 含 CONFIG_LV_USE_QRCODE=y
-  [PASS] B. AGENTS.md 构建清单含 CONFIG_LV_USE_QRCODE=y
-  [PASS] C. sim/lv_conf.h LV_USE_QRCODE 1
-  [PASS] D. qrcodegen 符号重命名守卫存在（CONFIG_LV_USE_QRCODE 门控）
-  [PASS] E. setup_build.ps1 requiredLines 全量包含 config.json sdkconfig_append
-  [PASS] E2. setup_build.ps1 requiredLines 含板型行
-
-构建配置审计全部通过（6/6）

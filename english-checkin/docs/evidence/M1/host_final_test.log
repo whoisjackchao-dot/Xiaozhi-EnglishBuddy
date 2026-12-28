@@ -1,5 +1,0 @@
-BuildMonth(2026-12) avg 526.5 us (200 rounds)
-[note] WAV 样本目录不可用（test/testfile/record/rec_0001.wav），真机样本断言跳过
-pics pipeline timing (host): scale 1920000->325x244 4.61ms, classify 0.06ms, floyd 0.61ms (class=0)
-10549 checks, 0 failures
-ALL TESTS PASSED

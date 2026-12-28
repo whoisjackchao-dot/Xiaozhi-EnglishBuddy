@@ -1,6 +1,0 @@
-FAIL main/boards/waveshare-s3-rlcd-4.2/ui/tests/test_framework.cc:2083: m.SetValueFromString("volume", "99999999999", &err)
-FAIL main/boards/waveshare-s3-rlcd-4.2/ui/tests/test_framework.cc:2084: 70 != 100
-BuildMonth(2026-12) avg 722.2 us (200 rounds)
-[note] WAV 样本目录不可用（test/testfile/record/rec_0001.wav），真机样本断言跳过
-pics pipeline timing (host): scale 1920000->325x244 5.71ms, classify 0.08ms, floyd 0.79ms (class=0)
-10549 checks, 2 failures

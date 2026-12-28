@@ -4,10 +4,10 @@
 
 1. **后端修复**（在本仓库原路径 `backend/` 内）：EnglishBuddy 打卡日期按北京时间、学习事件幂等按 `(device_id, event_uuid)` 隔离，并附新增测试。
 2. **InkSlate 集成模块**：`inkslate-overlay/` + `inkslate-overlay.patch`，把独立英语打卡 App（页面/纯逻辑/MCP 工具/NVS store/模拟器/测试）覆盖到 [Sheldo-G/inkslate](https://github.com/Sheldo-G/inkslate)（基线提交 `0abbace5bec871254310fa74de018b6c5c4faa55`）。
-3. **dayu 过程文档与调研**：`docs/`（需求、决策、可行性、ADR、契约、测试矩阵、证据日志、验收、交付、记忆法/课标/开源项目调研、设计文档与截图）。
-4. **软件模拟小智 MCP 客户端**：`tools/english_mcp_sim.py`（仅标准库，自动编译并驱动 `inkslate-overlay/.../ui/tests/english_mcp_sim.cc`）。
+3. **软件模拟小智 MCP 客户端**：`tools/english_mcp_sim.py`（仅标准库，自动编译并驱动 `inkslate-overlay/.../ui/tests/english_mcp_sim.cc`）。
+4. **模块说明**：`inkslate-overlay/docs/english-checkin.md`（页面键位、MCP/串口契约、测试命令与限制）。
 
-> 范围与边界：本地、合成词库、软件模拟验证。**未验证**：设备 `idf.py build`/烧录、真实小智服务端 MCP 往返、真实北京小学生学习效果、NVS 真机掉电安全。详见 `docs/09-acceptance.md` 与 `docs/07-evidence-log.md`。
+> 范围与边界：本地、合成词库、软件模拟验证。**未验证**：设备 `idf.py build`/烧录、真实小智服务端 MCP 往返、真实北京小学生学习效果、NVS 真机掉电安全。过程文档与原始证据不随仓库分发（收工清理时已归档于仓库外）。
 
 ## 1. 后端改动（本仓库原路径）
 
@@ -37,7 +37,7 @@ git apply /path/to/english-checkin/inkslate-overlay.patch
 cp -a /path/to/english-checkin/inkslate-overlay/. /path/to/inkslate/
 ```
 
-模块说明（页面键位、MCP/串口契约、测试命令）见 `docs/english-checkin.md` 或 `inkslate-overlay/docs/english-checkin.md`。
+模块说明（页面键位、MCP/串口契约、测试命令）见 `inkslate-overlay/docs/english-checkin.md`。
 
 ## 3. 模块做了什么
 
@@ -61,7 +61,7 @@ cp -a /path/to/english-checkin/inkslate-overlay/. /path/to/inkslate/
 | EnglishBuddy 后端 pytest | `29 passed` |
 | include/contract/format/buildcfg 审计 | 全部通过 |
 
-原始日志、截图、transcript、失败（RED）记录见 `docs/evidence/`；索引见 `docs/07-evidence-log.md`、验收见 `docs/09-acceptance.md`。
+原始过程文档、日志、截图与 transcript 在收工清理时已移出仓库并归档于仓库外（不随 PR 分发）；上表为最终验证摘要。
 
 ## 5. 复跑 MCP 模拟（本目录内）
 

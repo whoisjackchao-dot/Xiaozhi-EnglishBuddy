@@ -1,0 +1,4 @@
+e6718f7e0c7d057c3ff77b550c603da9bc4030e3ede3c053705acce1293dbe4d  /usr/bin/g++
+52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41  /usr/bin/python3
+bc17c508ffeed0ec622934f9b7fa72f8e78da65350e63c3eceb56fa688aa5e12  /home/shiwenc/.nvm/versions/node/v24.19.0/bin/node
+d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7  /usr/bin/git

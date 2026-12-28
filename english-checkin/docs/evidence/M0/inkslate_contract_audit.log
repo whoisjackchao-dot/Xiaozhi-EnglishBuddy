@@ -1,0 +1,17 @@
+========================================================================
+contract 审计（工单 14）：legacy 清零 / 注册完整性 / 按键单路径 / token 闸门
+========================================================================
+[A][OK] 已删除: weather_ui.cc
+[A][OK] 已删除: managers/weather_manager.h
+[A][OK] 已删除: managers/weather_manager.cc
+[A][OK] 已删除: music_ui.cc
+[A][OK] 已删除: ui/host/legacy_music_page.h
+[A][OK] 已删除: ui/host/legacy_music_page.cc
+[A][OK] 58 个 legacy 禁用符号零出现
+[A][OK] 音乐推流链路完整（MusicFeed 桥接 + 统一路由，工单 15）
+[B][OK] 15 个页面注册齐全
+[B][OK] 开机默认 = 主页仪表盘（工单 43）
+[C][OK] 按键单路径化：仅 OnPressDown/OnPressUp → PostRawKey
+[D][OK] webcfg token 闸门：10 个 /api/* 端点全过闸 + 1 个静态页豁免（HandleIndex）
+========================================================================
+contract 审计通过：legacy 清零 + 注册完整 + 按键单路径 + webcfg token 闸门

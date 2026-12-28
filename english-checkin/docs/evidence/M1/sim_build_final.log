@@ -1,0 +1,3 @@
+[1/3] Building CXX object CMakeFiles/sim_core.dir/home/shiwenc/xiaozhi-english-checkin/repos/inkslate/main/boards/waveshare-s3-rlcd-4.2/ui/apps/english_page.cc.o
+[2/3] Linking CXX static library libsim_core.a
+[3/3] Linking CXX executable rlcd_sim_tests

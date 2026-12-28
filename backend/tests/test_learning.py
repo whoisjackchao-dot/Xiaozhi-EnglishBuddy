@@ -46,6 +46,24 @@ def test_midband_score_neutral(client, session):
     ww = client.get("/api/v1/learning/wrong-words", headers=h).json()["words"]
     assert ww == [{"word": "apple", "wrong_count": 3}]
 
+def test_events_idempotent_scoped_per_device(client):
+    h1 = _auth(client, serial="SN-DEV-1")
+    h2 = _auth(client, serial="SN-DEV-2")
+    ev = _ev(score=40.0)
+    r1 = client.post("/api/v1/learning/events", json={"events": [ev]}, headers=h1)
+    r2 = client.post("/api/v1/learning/events", json={"events": [ev]}, headers=h2)
+    assert r1.status_code == 200 and r1.json() == {"accepted": 1, "duplicates": 0}
+    assert r2.status_code == 200 and r2.json() == {"accepted": 1, "duplicates": 0}
+    # 同一设备重复仍被去重。
+    r3 = client.post("/api/v1/learning/events", json={"events": [ev]}, headers=h1)
+    assert r3.json() == {"accepted": 0, "duplicates": 1}
+    # 错词本按设备隔离：两台设备各有一条 apple。
+    w1 = client.get("/api/v1/learning/wrong-words", headers=h1).json()["words"]
+    w2 = client.get("/api/v1/learning/wrong-words", headers=h2).json()["words"]
+    assert w1 == [{"word": "apple", "wrong_count": 1}]
+    assert w2 == [{"word": "apple", "wrong_count": 1}]
+
+
 def test_summary(client):
     h = _auth(client)
     client.post("/api/v1/learning/events",

@@ -1,0 +1,311 @@
+....FF.............F...F.....                                            [100%]
+=================================== FAILURES ===================================
+________________ test_checkin_uses_beijing_date_at_utc_boundary ________________
+
+client = <starlette.testclient.TestClient object at 0x736ff4d89e00>
+session = <sqlalchemy.orm.session.Session object at 0x736ff4c594f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x736ff4c6a190>
+
+    def test_checkin_uses_beijing_date_at_utc_boundary(client, session, monkeypatch):
+        # UTC 2026-12-30 16:30 = 北京时间 2026-12-31 00:30（跨日边界）。
+        from datetime import datetime, timezone
+        from app.models import Checkin
+        from app.services import checkin as svc
+    
+        fixed = datetime(2026, 12, 30, 16, 30, tzinfo=timezone.utc)
+        monkeypatch.setattr(svc, "_now_utc", lambda: fixed, raising=False)
+        _activate(client, "SN-TZ-1", mac="AA:BB:CC:DD:EE:11")
+        r = client.post("/api/v1/learning/checkin", json={"mac": "AA:BB:CC:DD:EE:11"}).json()
+        assert r["checked"] is True and r["streak"] == 1
+        row = session.query(Checkin).one()
+>       assert row.date.isoformat() == "2026-12-31"
+E       AssertionError: assert '2026-12-28' == '2026-12-31'
+E         
+E         - 2026-12-31
+E         ?         ^^
+E         + 2026-12-28
+E         ?         ^^
+
+tests/test_checkin.py:44: AssertionError
+_____________________ test_checkin_beijing_midnight_streak _____________________
+
+client = <starlette.testclient.TestClient object at 0x736ff4c64cb0>
+session = <sqlalchemy.orm.session.Session object at 0x736ff4c8a300>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x736ff4c6a650>
+
+    def test_checkin_beijing_midnight_streak(client, session, monkeypatch):
+        from datetime import datetime, timezone
+        from app.services import checkin as svc
+    
+        seq = iter([
+            datetime(2026, 12, 30, 15, 59, tzinfo=timezone.utc),  # 北京 12-30 23:59
+            datetime(2026, 12, 30, 16, 1, tzinfo=timezone.utc),   # 北京 12-31 00:01
+        ])
+        monkeypatch.setattr(svc, "_now_utc", lambda: next(seq), raising=False)
+        _activate(client, "SN-TZ-2", mac="AA:BB:CC:DD:EE:12")
+        r1 = client.post("/api/v1/learning/checkin", json={"mac": "AA:BB:CC:DD:EE:12"}).json()
+        r2 = client.post("/api/v1/learning/checkin", json={"mac": "AA:BB:CC:DD:EE:12"}).json()
+>       assert r1["already"] is False and r2["already"] is False
+E       assert (False is False and True is False)
+
+tests/test_checkin.py:59: AssertionError
+___________________ test_events_idempotent_scoped_per_device ___________________
+
+client = <starlette.testclient.TestClient object at 0x736ff4cdecf0>
+
+    def test_events_idempotent_scoped_per_device(client):
+        h1 = _auth(client, serial="SN-DEV-1")
+        h2 = _auth(client, serial="SN-DEV-2")
+        ev = _ev(score=40.0)
+        r1 = client.post("/api/v1/learning/events", json={"events": [ev]}, headers=h1)
+        r2 = client.post("/api/v1/learning/events", json={"events": [ev]}, headers=h2)
+        assert r1.status_code == 200 and r1.json() == {"accepted": 1, "duplicates": 0}
+>       assert r2.status_code == 200 and r2.json() == {"accepted": 1, "duplicates": 0}
+E       AssertionError: assert (200 == 200 and {'accepted': ...uplicates': 1} == {'accepted': ...uplicates': 0}
+E        +  where 200 = <Response [200 OK]>.status_code
+E         
+E         Differing items:
+E         {'duplicates': 1} != {'duplicates': 0}
+E         {'accepted': 0} != {'accepted': 1}
+E         Use -v to get more diff)
+
+tests/test_learning.py:56: AssertionError
+__________________ test_learning_event_uuid_scoped_per_device __________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x736ff4c59400>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x736ff4cc0a50>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x736ff4c46090>
+
+    def _exec_insertmany_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+    ) -> CursorResult[Unpack[TupleAny]]:
+        """continue the _execute_context() method for an "insertmanyvalues"
+        operation, which will invoke DBAPI
+        cursor.execute() one or more times with individual log and
+        event hook calls.
+    
+        """
+    
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+        else:
+            generic_setinputsizes = None
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters = parameters
+    
+        engine_events = self._has_events or self.engine._has_events
+        if self.dialect._has_events:
+            do_execute_dispatch: Iterable[Any] = (
+                self.dialect.dispatch.do_execute
+            )
+        else:
+            do_execute_dispatch = ()
+    
+        if self._echo:
+            stats = context._get_cache_stats() + " (insertmanyvalues)"
+    
+        preserve_rowcount = context.execution_options.get(
+            "preserve_rowcount", False
+        )
+        rowcount = 0
+    
+        for imv_batch in dialect._deliver_insertmanyvalues_batches(
+            self,
+            cursor,
+            str_statement,
+            effective_parameters,
+            generic_setinputsizes,
+            context,
+        ):
+            if imv_batch.processed_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor,
+                        imv_batch.processed_setinputsizes,
+                        context,
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e,
+                        sql_util._long_statement(imv_batch.replaced_statement),
+                        imv_batch.replaced_parameters,
+                        None,
+                        context,
+                        is_sub_exec=True,
+                    )
+    
+            sub_stmt = imv_batch.replaced_statement
+            sub_params = imv_batch.replaced_parameters
+    
+            try:
+                if engine_events:
+                    for fn in self.dispatch.before_cursor_execute:
+                        sub_stmt, sub_params = fn(
+                            self,
+                            cursor,
+                            sub_stmt,
+                            sub_params,
+                            context,
+                            True,
+                        )
+    
+                if self._echo:
+                    self._log_info(sql_util._long_statement(sub_stmt))
+    
+                    imv_stats = f""" {imv_batch.batchnum}/{
+                                imv_batch.total_batches
+                    } ({
+                        'ordered'
+                        if imv_batch.rows_sorted else 'unordered'
+                    }{
+                        '; batch not supported'
+                        if imv_batch.is_downgraded
+                        else ''
+                    })"""
+    
+                    if imv_batch.batchnum == 1:
+                        stats += imv_stats
+                    else:
+                        stats = f"insertmanyvalues{imv_stats}"
+    
+                    self._log_parameters(sub_params, stats, ismulti=False)
+    
+                for fn in do_execute_dispatch:
+                    if fn(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    ):
+                        break
+                else:
+>                   dialect.do_execute(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    )
+
+../../../.pydeps/sqlalchemy/engine/base.py:2113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x736ff4cc0a50>
+cursor = <sqlite3.Cursor object at 0x736ff432d0c0>
+statement = 'INSERT INTO learning_events (event_uuid, device_id, word, score, stars, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id'
+parameters = ('shared', 2, 'apple', 88.0, 2, '2026-12-28 00:43:50.254017')
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x736ff4c46090>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: UNIQUE constraint failed: learning_events.event_uuid
+
+../../../.pydeps/sqlalchemy/engine/default.py:1192: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+session = <sqlalchemy.orm.session.Session object at 0x736ff4c59d60>
+
+    def test_learning_event_uuid_scoped_per_device(session):
+        d1 = Device(serial="SN012", token="tok12")
+        d2 = Device(serial="SN013", token="tok13")
+        session.add_all([d1, d2])
+        session.commit()
+        session.add(LearningEvent(event_uuid="shared", device_id=d1.id, word="apple", score=88.0, stars=2))
+        session.add(LearningEvent(event_uuid="shared", device_id=d2.id, word="apple", score=88.0, stars=2))
+>       session.commit()  # 两台设备可各自使用同一 event_uuid
+        ^^^^^^^^^^^^^^^^
+
+tests/test_models.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../.pydeps/sqlalchemy/orm/session.py:2177: in commit
+    trans.commit(_to_root=True)
+<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction.commit>:2: in commit
+    return target(fn, self, _to_root=_to_root)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.pydeps/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+../../../.pydeps/sqlalchemy/orm/session.py:1412: in commit
+    self._prepare_impl()
+<sqlalchemy generated _go() wrapper for sqlalchemy.orm.session.SessionTransaction._prepare_impl>:2: in _prepare_impl
+    return target(fn, self)
+           ^^^^^^^^^^^^^^^^
+../../../.pydeps/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+../../../.pydeps/sqlalchemy/orm/session.py:1386: in _prepare_impl
+    self.session.flush()
+../../../.pydeps/sqlalchemy/orm/session.py:4626: in flush
+    self._flush(objects)
+<sqlalchemy generated warned() wrapper for sqlalchemy.orm.session.Session._flush>:2: in _flush
+    return target(fn, self, objects=objects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.pydeps/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^
+../../../.pydeps/sqlalchemy/orm/session.py:4769: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+../../../.pydeps/sqlalchemy/util/langhelpers.py:166: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+../../../.pydeps/sqlalchemy/orm/session.py:4730: in _flush
+    flush_context.execute()
+../../../.pydeps/sqlalchemy/orm/unitofwork.py:467: in execute
+    rec.execute(self)
+../../../.pydeps/sqlalchemy/orm/unitofwork.py:643: in execute
+    util.preloaded.orm_persistence._save_obj(
+../../../.pydeps/sqlalchemy/orm/persistence.py:92: in _save_obj
+    _emit_insert_statements(
+../../../.pydeps/sqlalchemy/orm/persistence.py:1160: in _emit_insert_statements
+    result = connection.execute(
+../../../.pydeps/sqlalchemy/engine/base.py:1494: in execute
+    return meth(
+../../../.pydeps/sqlalchemy/sql/elements.py:534: in _execute_on_connection
+    return connection._execute_clauseelement(
+../../../.pydeps/sqlalchemy/engine/base.py:1714: in _execute_clauseelement
+    ret = self._execute_context(
+../../../.pydeps/sqlalchemy/engine/base.py:1866: in _execute_context
+    return self._exec_insertmany_context(dialect, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.pydeps/sqlalchemy/engine/base.py:2130: in _exec_insertmany_context
+    self._handle_dbapi_exception(
+../../../.pydeps/sqlalchemy/engine/base.py:2351: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+../../../.pydeps/sqlalchemy/engine/base.py:2113: in _exec_insertmany_context
+    dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x736ff4cc0a50>
+cursor = <sqlite3.Cursor object at 0x736ff432d0c0>
+statement = 'INSERT INTO learning_events (event_uuid, device_id, word, score, stars, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id'
+parameters = ('shared', 2, 'apple', 88.0, 2, '2026-12-28 00:43:50.254017')
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x736ff4c46090>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) UNIQUE constraint failed: learning_events.event_uuid
+E       [SQL: INSERT INTO learning_events (event_uuid, device_id, word, score, stars, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id]
+E       [parameters: ('shared', 2, 'apple', 88.0, 2, '2026-12-28 00:43:50.254017')]
+E       (Background on this error at: https://sqlalche.me/e/21/gkpj)
+
+../../../.pydeps/sqlalchemy/engine/default.py:1192: IntegrityError
+=============================== warnings summary ===============================
+../../../.pydeps/fastapi/testclient.py:1
+  /home/shiwenc/xiaozhi-english-checkin/.pydeps/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_checkin.py::test_checkin_uses_beijing_date_at_utc_boundary
+FAILED tests/test_checkin.py::test_checkin_beijing_midnight_streak - assert (...
+FAILED tests/test_learning.py::test_events_idempotent_scoped_per_device - Ass...
+FAILED tests/test_models.py::test_learning_event_uuid_scoped_per_device - sql...
+4 failed, 25 passed, 1 warning in 0.61s

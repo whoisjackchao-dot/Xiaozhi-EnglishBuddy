@@ -5,6 +5,7 @@
 - Base URL：`http://<host>/api/v1`
 - 鉴权：除 `POST /devices/activate`、`GET /health`、`POST /learning/checkin`、`GET /learning/checkin/status` 外，所有端点要求 `Authorization: Bearer <device_token>`；无效/缺失 token 返回 `401`。
 - mac 身份鉴权：`/learning/checkin` 两个端点的调用方为小智服务端 MCP 工具，设备身份即 mac，非 Bearer。
+- 打卡自然日按北京时间（`Asia/Shanghai`）计算，不依赖服务器本地时区；`event_uuid` 幂等键按 `(device_id, event_uuid)` 隔离（不同设备可复用同一 UUID）。
 - 示例中的 `device_token` 为激活接口返回的 token（长度 ≥ 32 的 URL-safe 字符串），下文以 `Bearer <token>` 表示。
 
 ## 端点总览

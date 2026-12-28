@@ -1,0 +1,3 @@
+[build] /usr/bin/g++ -std=c++17 -Wall -Wextra -Werror -I /home/shiwenc/xiaozhi-english-checkin/repos/inkslate/main/boards/waveshare-s3-rlcd-4.2 /home/shiwenc/xiaozhi-english-checkin/repos/inkslate/main/boards/waveshare-s3-rlcd-4.2/ui/apps/english_model.cc /home/shiwenc/xiaozhi-english-checkin/repos/inkslate/main/boards/waveshare-s3-rlcd-4.2/ui/apps/english_tools.cc /home/shiwenc/xiaozhi-english-checkin/repos/inkslate/main/boards/waveshare-s3-rlcd-4.2/ui/tests/english_mcp_sim.cc -o /tmp/english_mcp_sim_uygg3tqm/english_mcp_sim
+[out] docs/evidence/M2/english_mcp_transcript.jsonl (30 records)
+ENGLISH MCP SIM: PASS (268 checks, 0 failures; 30 transcript records)

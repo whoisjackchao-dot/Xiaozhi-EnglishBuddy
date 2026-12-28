@@ -25,8 +25,9 @@ class ContentPackage(Base):
 
 class LearningEvent(Base):
     __tablename__ = "learning_events"
+    __table_args__ = (UniqueConstraint("device_id", "event_uuid"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    event_uuid: Mapped[str] = mapped_column(String(64), unique=True)
+    event_uuid: Mapped[str] = mapped_column(String(64))
     device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"))
     word: Mapped[str] = mapped_column(String(128))
     score: Mapped[float] = mapped_column(Float)
